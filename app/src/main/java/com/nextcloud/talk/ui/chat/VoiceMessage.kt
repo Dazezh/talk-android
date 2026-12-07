@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,10 +37,6 @@ import com.nextcloud.talk.ui.WAVEFORM_SIZE
 private const val START_WAVE_FORM_HEIGHT = 10
 private const val END_WAVE_FORM_HEIGHT = 56
 
-// A voice bubble sizes itself around the waveform, so the waveform gets a fixed width instead of
-// filling the row: that keeps the bubble narrow instead of stretching it to the message max width.
-private val voiceWaveformWidth = 120.dp
-
 @Suppress("Detekt.LongMethod")
 @Composable
 fun VoiceMessage(
@@ -57,6 +53,7 @@ fun VoiceMessage(
         content = {
             val audioState = chatAudioMessageState(message)
             val waveform = chatAudioWaveform(message)
+            val speed = chatAudioVoiceSpeed()
             val waveformData = remember(waveform) {
                 waveform?.let { Waveforms.reduce(it.toFloatArray(), WAVEFORM_SIZE) } ?: FloatArray(WAVEFORM_SIZE)
             }
@@ -79,14 +76,14 @@ fun VoiceMessage(
                         tint = colorScheme.onPrimaryContainer
                     )
 
-                    Box(modifier = Modifier.width(voiceWaveformWidth)) {
+                    Box(modifier = Modifier.weight(1f)) {
                         ComposeWaveformSeekBar(
                             value = draggedProgress ?: audioState.progress,
                             onValueChange = { draggedProgress = it },
                             modifier = Modifier
                                 .height(waveformHeight.dp)
                                 .fillMaxWidth()
-                                .padding(horizontal = 4.dp, vertical = 8.dp),
+                                .padding(8.dp),
                             waveData = waveformData,
                             enabled = audioState.canSeek,
                             onValueChangeFinished = {
@@ -94,6 +91,16 @@ fun VoiceMessage(
                                 draggedProgress = null
                             },
                             sliderModifier = Modifier.semantics { contentDescription = seekDescription }
+                        )
+                    }
+
+                    TextButton(
+                        onClick = { callbacks.onVoiceSpeedClick(message.id) },
+                        modifier = Modifier.padding(start = 4.dp)
+                    ) {
+                        Text(
+                            text = speed.label,
+                            color = colorScheme.onPrimaryContainer
                         )
                     }
                 }
