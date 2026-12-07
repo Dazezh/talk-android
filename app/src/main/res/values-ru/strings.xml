@@ -39,8 +39,12 @@
     <string name="close">Закрыть</string>
     <string name="close_icon">Значок Закрыть</string>
     <string name="connection_established">Соединение установлено</string>
-    <string name="connection_lost">Нет подключения к серверу</string>
+    <string name="connection_lost">Сервер Комму недоступен</string>
     <string name="connection_lost_sent_messages_are_queued">Соединение потеряно - отправленные сообщения ставятся в очередь</string>
+    <string name="nc_status_banner_maintenance">Комму в режиме обслуживания</string>
+    <string name="nc_status_banner_maintenance_explanation">На сервере «Комму» идут технические работы: чаты, звонки и файлы временно недоступны. Когда работы закончатся, всё заработает само — ничего делать не нужно.</string>
+    <string name="nc_status_banner_unreachable_explanation">Не удаётся связаться с сервером. Проверьте, что устройство подключено к интернету. Как только связь восстановится, приложение подключится автоматически.</string>
+    <string name="nc_got_it">Понятно</string>
     <string name="continuous_voice_message_recording">Блокировка записи для непрерывной записи голосового сообщения</string>
     <string name="conversation_archived">Обсуждение архивировано</string>
     <string name="conversation_is_read_only">Обсуждение доступно только для чтения</string>
@@ -536,7 +540,7 @@
     <string name="nc_server_import_account_plain">Импортировать учётную запись</string>
     <string name="nc_server_import_accounts">Импортировать учётные записи из приложения %1$s </string>
     <string name="nc_server_import_accounts_plain">Импортировать учётные записи</string>
-    <string name="nc_server_maintenance">Сервер %1$s находится в режиме обслуживания</string>
+    <string name="nc_server_maintenance">Сервер «Комму» в режиме обслуживания</string>
     <string name="nc_server_not_installed">Завершите установку %1$s</string>
     <string name="nc_server_testing_connection">Проверка подключения …</string>
     <string name="nc_server_unsupported">На сервере не установлено приложение «Конференции»</string>

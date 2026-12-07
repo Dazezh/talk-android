@@ -1079,7 +1079,12 @@ How to translate with transifex:
     <string name="internal_note">Internal note</string>
     <string name="ban">Ban</string>
     <string name="error_unbanning">Error occurred when unbanning participant</string>
-    <string name="connection_lost">No connection to server</string>
+    <string name="connection_lost">Kommu is unreachable</string>
+    <!-- Status banner above the screens, tapped for an explanation -->
+    <string name="nc_status_banner_maintenance">Kommu is under maintenance</string>
+    <string name="nc_status_banner_maintenance_explanation">The Kommu team is working on the server: chats, calls and files are unavailable until the maintenance is over. The app reconnects automatically, you do not need to do anything.</string>
+    <string name="nc_status_banner_unreachable_explanation">The app cannot reach the server. Check that this device is connected to the internet. As soon as the connection is back, the app reconnects automatically.</string>
+    <string name="nc_got_it">Got it</string>
     <string name="archive_conversation">Archive conversation</string>
     <string name="unarchive_conversation">Unarchive conversation</string>
     <string name="archived">Archived</string>
