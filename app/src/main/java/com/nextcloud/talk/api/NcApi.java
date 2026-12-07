@@ -11,8 +11,6 @@ package com.nextcloud.talk.api;
 import com.nextcloud.talk.models.json.capabilities.CapabilitiesOverall;
 import com.nextcloud.talk.models.json.capabilities.RoomCapabilitiesOverall;
 import com.nextcloud.talk.models.json.chat.ChatOverallSingleMessage;
-import com.nextcloud.talk.models.json.chat.ChatShareOverall;
-import com.nextcloud.talk.models.json.chat.ChatShareOverviewOverall;
 import com.nextcloud.talk.models.json.conversations.RoomOverall;
 import com.nextcloud.talk.models.json.conversations.RoomsOverall;
 import com.nextcloud.talk.models.json.generic.GenericOverall;
@@ -257,9 +255,6 @@ public interface NcApi {
     Observable<UserProfileOverall> getUserProfile(@Header("Authorization") String authorization, @Url String url);
 
 
-    @GET
-    Observable<UserProfileOverall> getUserData(@Header("Authorization") String authorization, @Url String url);
-
     @DELETE
     Observable<GenericOverall> revertStatus(@Header("Authentication") String authorization, @Url String url);
 
@@ -375,19 +370,6 @@ public interface NcApi {
                                                @Field("referenceId") String referenceId
                                                );
 
-    @GET
-    Observable<Response<ChatShareOverall>> getSharedItems(
-        @Header("Authorization") String authorization,
-        @Url String url,
-        @Query("objectType") String objectType,
-        @Nullable @Query("lastKnownMessageId") Integer lastKnownMessageId,
-        @Nullable @Query("limit") Integer limit);
-
-    @GET
-    Observable<Response<ChatShareOverviewOverall>> getSharedItemsOverview(@Header("Authorization") String authorization,
-                                                                          @Url String url,
-                                                                          @Nullable @Query("limit") Integer limit);
-
 
     @GET
     Observable<MentionOverall> getMentionAutocompleteSuggestions(@Header("Authorization") String authorization,
@@ -502,9 +484,9 @@ public interface NcApi {
     // Url is: /api/{apiVersion}/chat/{token}/read
     @FormUrlEncoded
     @POST
-    Observable<GenericOverall> setChatReadMarker(@Header("Authorization") String authorization,
-                                                 @Url String url,
-                                                 @Nullable @Field("lastReadMessage") Integer lastReadMessage);
+    Observable<Response<GenericOverall>> setChatReadMarker(@Header("Authorization") String authorization,
+                                                           @Url String url,
+                                                           @Nullable @Field("lastReadMessage") Integer lastReadMessage);
 
     // Url is: /api/{apiVersion}/chat/{token}/read
     @DELETE

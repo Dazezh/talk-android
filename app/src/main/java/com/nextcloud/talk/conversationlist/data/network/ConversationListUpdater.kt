@@ -177,6 +177,15 @@ class ConversationListUpdater @Inject constructor(
     }
 
     /**
+     * Stores the last message read by all participants, which the server reports in the response to a
+     * read marker, so that the read check marks of the user's own messages are up to date without a
+     * further request.
+     */
+    suspend fun updateLastCommonRead(internalConversationId: String, lastCommonRead: Int) {
+        conversationsDao.updateLastCommonRead(internalConversationId, lastCommonRead)
+    }
+
+    /**
      * Writes the read state for a message the user marked as unread: the read marker moves back to
      * [lastReadMessage] and the conversation is left with at least one unread message, so the entry
      * shows as unread right away.
@@ -436,7 +445,7 @@ class ConversationListUpdater @Inject constructor(
      *
      * Unlike [preservePendingLocalState], this path doesn't merge against a server response, so a
      * pending read marker can't be guarded the same way — but the marker is still consulted as the
-     * unread count's baseline: a read marker registered here (e.g. from leaving the chat) may not
+     * unread count's baseline: a read marker registered here (e.g. from the open chat) may not
      * have committed its own [ConversationsDao.updateReadState] write to this row yet by the time a
      * concurrently running catch-up reads [ConversationEntity.lastReadMessage], which would
      * otherwise derive the count from a stale, not-yet-advanced marker and regress an

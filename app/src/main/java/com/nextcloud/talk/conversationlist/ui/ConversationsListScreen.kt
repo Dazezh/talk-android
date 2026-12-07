@@ -80,9 +80,8 @@ data class ConversationsListScreenState(
     val credentials: String,
     val showLogo: Boolean,
     val viewThemeUtils: ViewThemeUtils,
-    val isShowEcosystem: Boolean,
+    val showEcosystemFlow: StateFlow<Boolean>,
     val snackbarHostState: SnackbarHostState,
-    val isMaintenanceModeFlow: StateFlow<Boolean>,
     val isOnlineFlow: StateFlow<Boolean>,
     val showUnreadBubbleFlow: StateFlow<Boolean>,
     val isFabVisibleFlow: StateFlow<Boolean>,
@@ -129,7 +128,8 @@ fun ConversationsListScreen(
     viewModel: ConversationsListViewModel,
     tagsViewModel: ConversationTagsViewModel,
     state: ConversationsListScreenState,
-    callbacks: ConversationsListScreenCallbacks
+    callbacks: ConversationsListScreenCallbacks,
+    audioPlayer: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
     val activity = context as Activity
@@ -157,7 +157,6 @@ fun ConversationsListScreen(
     val manageTagsSheetState = rememberModalBottomSheetState()
 
     // Activity-level state
-    val isMaintenanceMode by state.isMaintenanceModeFlow.collectAsStateWithLifecycle()
     val isOnline by state.isOnlineFlow.collectAsStateWithLifecycle()
     val showUnreadBubble by state.showUnreadBubbleFlow.collectAsStateWithLifecycle()
     val isFabVisible by state.isFabVisibleFlow.collectAsStateWithLifecycle()
@@ -167,6 +166,7 @@ fun ConversationsListScreen(
     val isForward by state.forwardMessageFlow.collectAsStateWithLifecycle()
     val hasMultipleAccounts by state.hasMultipleAccountsFlow.collectAsStateWithLifecycle()
     val showAccountDialog by state.showAccountDialogFlow.collectAsStateWithLifecycle()
+    val showEcosystem by state.showEcosystemFlow.collectAsStateWithLifecycle()
     val selectedConversationForOps by state.selectedConversationForOpsFlow.collectAsStateWithLifecycle()
     val opsSheetState = rememberModalBottomSheetState()
 
@@ -184,22 +184,31 @@ fun ConversationsListScreen(
     val hasConversationTagsCapability = state.currentUser?.capabilities?.spreedCapability?.let {
         CapabilitiesUtil.hasSpreedFeatureCapability(it, SpreedFeatures.CONVERSATION_TAGS)
     } == true
-    val nonEmptyConversationTags = remember(conversationTags, visibleRooms) {
-        conversationTags.filter { tag ->
-            if (tag.type == ConversationTagDto.TYPE_FAVORITES) {
-                visibleRooms.any { it.favorite }
-            } else {
-                visibleRooms.any { it.tagIds.contains(tag.id) }
-            }
-        }
+    val hasDirectMentionFlag = CapabilitiesUtil.hasSpreedFeatureCapability(
+        state.currentUser?.capabilities?.spreedCapability,
+        SpreedFeatures.DIRECT_MENTION_FLAG
+    )
+    val conversationTagChips = remember(conversationTags, visibleRooms, hasDirectMentionFlag) {
+        buildConversationTagChips(conversationTags, visibleRooms, hasDirectMentionFlag)
     }
     val showConversationTagsRow = hasConversationTagsCapability &&
-        nonEmptyConversationTags.isNotEmpty() &&
+        conversationTagChips.isNotEmpty() &&
         !isSearchActive &&
         !showShareTo &&
         !isForward
 
+    val isPickingConversation = showShareTo || isForward
+
     val mode: TopBarMode = when {
+        isSearchActive -> TopBarMode.SearchActive(
+            query = searchQuery,
+            hint = when {
+                showShareTo -> stringResource(R.string.send_to)
+                isForward -> stringResource(R.string.nc_forward_to)
+                else -> null
+            }
+        )
+
         showShareTo -> TopBarMode.TitleBar(
             title = stringResource(R.string.send_to_three_dots),
             showAccountChooser = hasMultipleAccounts
@@ -210,7 +219,6 @@ fun ConversationsListScreen(
             showAccountChooser = false
         )
 
-        isSearchActive -> TopBarMode.SearchActive(query = searchQuery)
         else -> TopBarMode.SearchBarIdle
     }
 
@@ -230,9 +238,9 @@ fun ConversationsListScreen(
         onDispose { callbacks.onLazyListStateAvailable(null) }
     }
 
-    LaunchedEffect(searchQuery) {
+    LaunchedEffect(searchQuery, isPickingConversation) {
         if (searchQuery.length >= SEARCH_MIN_CHARS) {
-            viewModel.getSearchQuery(context, searchQuery)
+            viewModel.getSearchQuery(context, searchQuery, conversationsOnly = isPickingConversation)
         }
     }
 
@@ -243,7 +251,6 @@ fun ConversationsListScreen(
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
                 Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
-                    StatusBannerRow(isOffline = !isOnline, isMaintenanceMode = isMaintenanceMode)
                     ConversationListTopBar(
                         state = ConversationListTopBarState(
                             mode = mode,
@@ -268,6 +275,7 @@ fun ConversationsListScreen(
                             onAccountChooserClick = callbacks.onAccountChooserClick
                         )
                     )
+                    audioPlayer()
                 }
             }
         ) { paddingValues ->
@@ -329,7 +337,7 @@ fun ConversationsListScreen(
                                     tagsRowContent = if (showConversationTagsRow) {
                                         {
                                             ConversationTagsRow(
-                                                tags = nonEmptyConversationTags,
+                                                tags = conversationTagChips,
                                                 selectedTagId = selectedTagFilter,
                                                 onTagSelected = { tagId ->
                                                     val isFavorites = conversationTags.any {
@@ -403,7 +411,7 @@ fun ConversationsListScreen(
                 LaunchedEffect(shouldDismiss.value) {
                     if (shouldDismiss.value) callbacks.onAccountDialogDismiss()
                 }
-                dialog.GetChooseAccountDialog(shouldDismiss, activity, state.isShowEcosystem)
+                dialog.GetChooseAccountDialog(shouldDismiss, activity, showEcosystem)
             }
 
             // Conversation-operations bottom sheet

@@ -55,8 +55,6 @@
     <!-- Web draws every client-side avatar on the background-darker colour in dark mode -->
     <color name="character_avatar_background_guest">#3a3633</color>
     <color name="character_avatar_background_bot">#3a3633</color>
-    
-    <color name="bg_message_own_reaction">#29f2efec</color>
 
     <!-- shimmer element colors -->
     <color name="nc_shimmer_default_color">#47413e</color>

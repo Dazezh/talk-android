@@ -175,6 +175,7 @@
     <string name="nc_call_ongoing_notification_content">Нажмите, чтобы вернуться в вызов.</string>
     <string name="nc_call_ongoing_notification_default_title">Выполняется вызов</string>
     <string name="nc_call_ongoing_notification_end_action">Завершить вызов</string>
+    <string name="nc_call_participant_bar_scroll_to_start">Прокрутить к первому участнику</string>
     <string name="nc_call_raised_hand">%1$s поднял руку</string>
     <string name="nc_call_reconnecting">Переподключение …</string>
     <string name="nc_call_ringing">Звонок</string>
@@ -188,6 +189,10 @@
     <string name="nc_call_timeout">Нет ответа в течение 45 секунд, нажмите, чтобы повторить попытку</string>
     <string name="nc_call_unknown">%s звонок</string>
     <string name="nc_call_video">%s видеозвонок</string>
+    <string name="nc_call_view_mode">Вид экрана вызова</string>
+    <string name="nc_call_view_mode_grid">Вид сеткой</string>
+    <string name="nc_call_view_mode_speaker">Вид выступающего</string>
+    <string name="nc_call_view_mode_speaker_with_participant_bar">Вид выступающего с панелью участников</string>
     <string name="nc_call_voice">%s голосовой вызов</string>
     <string name="nc_camera_permission_hint">Для включения видеосвязи предоставьте разрешение «Камера».</string>
     <string name="nc_cancel">Отмена</string>
@@ -201,6 +206,9 @@
     <string name="nc_channel">Канал</string>
     <string name="nc_channel_only_moderators_can_post">Канал доступен только для чтения</string>
     <string name="nc_chat_no_messages">Сообщений пока нет. Будьте первым, кто поздоровается!</string>
+    <string name="nc_chat_selected_count">Выбрано: %1$d</string>
+    <string name="nc_chat_selection_message_limit">Можно выбрать не более 100 сообщений</string>
+    <string name="nc_chat_selection_text_limit">Выбранные сообщения могут содержать до 32 000 символов в сумме</string>
     <string name="nc_classified_conversation">Засекреченное обсуждение</string>
     <string name="nc_clear_edit_button">Отменить редактирование</string>
     <string name="nc_clear_history">Удалить все сообщения</string>
@@ -264,6 +272,7 @@
     <string name="nc_delete_message">Удалить сообщение</string>
     <string name="nc_delete_message_leaked_to_matterbridge">Сообщение удалено, но его содержимое могло быть прочитано другими службами</string>
     <string name="nc_delete_now">Удалить сейчас</string>
+    <string name="nc_delete_selected_messages_are_you_sure">Удалить выбранные сообщения?</string>
     <string name="nc_deleted_user">Пользователь %1$s был удален</string>
     <string name="nc_deleted_user_display_name">Удалённый пользователь</string>
     <string name="nc_demote">Исключить из модераторов</string>
@@ -316,7 +325,9 @@
     <string name="nc_filter">Фильтровать обсуждения</string>
     <string name="nc_following_link">Пользователь, вошедший по публичной ссылке</string>
     <string name="nc_formatted_message_you">Вы: %1$s</string>
+    <string name="nc_formatted_message_you_prefix">Вы:</string>
     <string name="nc_forward_message">Переслать</string>
+    <string name="nc_forward_to">Переслать в</string>
     <string name="nc_forward_to_three_dots">Вперёд к …</string>
     <string name="nc_gallery">Галерея</string>
     <string name="nc_get_from_provider">Нет своего сервера?\nНажмите здесь чтобы заказать у провайдера</string>
@@ -358,6 +369,9 @@
     <string name="nc_lobby_start_date">Эта встреча запланирована на %1$s</string>
     <string name="nc_lobby_start_soon">Встреча скоро начнётся</string>
     <string name="nc_lobby_waiting">В данный момент Вы ожидаете в вестибюле.</string>
+    <string name="nc_local_network_permission_denied">Разрешите доступ к локальной сети, чтобы подключиться к этому серверу.</string>
+    <string name="nc_local_network_permission_message">Этот сервер находится в вашей локальной сети. Подключиться к нему можно только с разрешением «Устройства поблизости», без него подключение не удастся.</string>
+    <string name="nc_local_network_permission_title">Разрешить доступ к локальной сети</string>
     <string name="nc_location_current_position_description">Ваше текущее местоположение</string>
     <string name="nc_location_permission_required">требуется разрешение на размещение</string>
     <string name="nc_location_unknown">Положение неизвестно</string>
@@ -495,6 +509,7 @@
     <string name="nc_search_clear">Очистить поиск</string>
     <string name="nc_search_location">Поиск местоположения</string>
     <string name="nc_select_an_account">Выберите учётную запись</string>
+    <string name="nc_select_message">Выбор</string>
     <string name="nc_send_edit_message">Обновить сообщение</string>
     <string name="nc_send_later">Отправить позже</string>
     <string name="nc_send_now">Отправить сейчас</string>
@@ -567,6 +582,7 @@
     <string name="nc_settings_notifications_declined">Уведомления отклонены</string>
     <string name="nc_settings_notifications_granted">Уведомления разрешены</string>
     <string name="nc_settings_other_notifications_ringtone">Сообщения</string>
+    <string name="nc_settings_other_sound">Другой звук…</string>
     <string name="nc_settings_phone_book_integration_desc">Сопоставление контактов по номеру телефона для создания ярлыков на приложения «Конференции» в приложение системных контактов</string>
     <string name="nc_settings_phone_book_integration_phone_number_dialog_429">Ошибка 429 Слишком много запросов</string>
     <string name="nc_settings_phone_book_integration_phone_number_dialog_description">Вы можете указать свой номер телефона, чтобы другие пользователи могли вас найти</string>
@@ -622,6 +638,7 @@
     <string name="nc_shared_items_deck_card">Карточка</string>
     <string name="nc_shared_items_description">Изображения, файлы, голосовые сообщения …</string>
     <string name="nc_shared_items_empty">Нет общих элементов</string>
+    <string name="nc_shared_items_error">Не удалось загрузить общие элементы.</string>
     <string name="nc_shared_items_location">Местоположение</string>
     <string name="nc_shared_location">Опубликованы сведения о местоположении</string>
     <string name="nc_shortcut_conversation_deleted">Этот разговор больше не существует</string>
@@ -670,6 +687,7 @@
     <string name="nc_voice_message">Голосовое сообщение</string>
     <string name="nc_voice_message_hold_to_record_info">Удерживайте для записи, отпустите для отправки.</string>
     <string name="nc_voice_message_missing_audio_permission">Требуется разрешение на аудиозапись</string>
+    <string name="nc_voice_message_recording_interrupted">Запись остановлена</string>
     <string name="nc_voice_message_slide_to_cancel">« Сдвинуть для отмены</string>
     <string name="nc_webinar">Вебинар</string>
     <string name="nc_yes">Да</string>

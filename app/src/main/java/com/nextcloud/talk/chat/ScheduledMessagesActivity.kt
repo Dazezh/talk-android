@@ -103,8 +103,6 @@ import com.nextcloud.talk.ui.chat.DateHeader
 import com.nextcloud.talk.ui.chat.DateHeaderLabel
 import com.nextcloud.talk.ui.chat.LocalShowThreadButton
 import com.nextcloud.talk.ui.chat.formatTime
-import com.nextcloud.talk.stickers.data.StickerImageLoader
-import com.nextcloud.talk.stickers.ui.LocalStickerImageLoader
 import com.nextcloud.talk.ui.theme.LocalMessageUtils
 import com.nextcloud.talk.ui.theme.LocalViewThemeUtils
 import com.nextcloud.talk.utils.ApiUtils
@@ -141,15 +139,16 @@ class ScheduledMessagesActivity : BaseActivity() {
     @Inject
     lateinit var networkMonitor: NetworkMonitor
 
-    @Inject
-    lateinit var stickerImageLoader: StickerImageLoader
-
     private val roomToken: String by lazy {
         intent.getStringExtra(ROOM_TOKEN).orEmpty()
     }
 
     private val conversationName: String by lazy {
         intent.getStringExtra(CONVERSATION_NAME).orEmpty()
+    }
+
+    private val isClassified: Boolean by lazy {
+        intent.getBooleanExtra(IS_CLASSIFIED, false)
     }
 
     private val threadId: Long? by lazy {
@@ -179,7 +178,6 @@ class ScheduledMessagesActivity : BaseActivity() {
                 CompositionLocalProvider(
                     LocalViewThemeUtils provides viewThemeUtils,
                     LocalMessageUtils provides messageUtils,
-                    LocalStickerImageLoader provides { url, credentials -> stickerImageLoader.load(url, credentials) },
                     LocalShowThreadButton provides false
                 ) {
                     ColoredStatusBar()
@@ -470,6 +468,7 @@ class ScheduledMessagesActivity : BaseActivity() {
                             }
                         } else {
                             val zone = remember { ZoneId.systemDefault() }
+                            val context = LocalContext.current
 
                             val sortedMessages = remember(visibleMessages) {
                                 visibleMessages
@@ -497,8 +496,6 @@ class ScheduledMessagesActivity : BaseActivity() {
                             val isNearTop by remember(listState) {
                                 derivedStateOf { listState.firstVisibleItemIndex <= 2 }
                             }
-
-                            val context = LocalContext.current
 
                             val stickyDateHeaderText by remember(listState, keyToDate) {
                                 derivedStateOf {
@@ -591,7 +588,8 @@ class ScheduledMessagesActivity : BaseActivity() {
                                                     user,
                                                     roomToken,
                                                     parentMessage,
-                                                    authHeader
+                                                    authHeader,
+                                                    isClassified
                                                 )
                                                 val isThreadReply =
                                                     !isThreadView && (message.threadId ?: 0L) > 0
@@ -1119,6 +1117,7 @@ class ScheduledMessagesActivity : BaseActivity() {
         const val CONVERSATION_NAME = "conversation_name"
         const val THREAD_ID = "thread_id"
         const val THREAD_TITLE = "thread_title"
+        const val IS_CLASSIFIED = "is_classified"
         const val INT_24: Int = 24
         const val INT_20: Int = 20
     }

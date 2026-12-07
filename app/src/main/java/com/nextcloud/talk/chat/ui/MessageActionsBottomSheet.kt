@@ -47,7 +47,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,11 +63,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.edit
 import androidx.core.util.Consumer
 import androidx.emoji2.emojipicker.EmojiPickerView
 import androidx.emoji2.emojipicker.RecentEmojiProvider
 import com.nextcloud.talk.R
 import com.nextcloud.talk.chat.data.model.ChatMessage
+import com.nextcloud.talk.chat.viewmodels.isSelectableMessage
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.models.domain.ConversationModel
 import com.nextcloud.talk.models.json.capabilities.SpreedCapabilityDto
@@ -82,7 +83,6 @@ import com.nextcloud.talk.utils.DateConstants
 import com.nextcloud.talk.utils.DateUtils
 import com.nextcloud.talk.utils.SpreedFeatures
 import java.util.Date
-import kotlinx.coroutines.launch
 
 private const val TAG = "MessageActionsSheet"
 private const val AGE_THRESHOLD_FOR_EDIT_MESSAGE = 86400000L
@@ -101,9 +101,7 @@ private class ReactionRecentEmojiProvider(context: Context) : RecentEmojiProvide
 
     override fun recordSelection(emoji: String) {
         val updated = listOf(emoji) + getStoredList().filterNot { it == emoji }
-        prefs.edit()
-            .putString(RECENT_REACTIONS_KEY, updated.take(MAX_STORED_RECENT_REACTIONS).joinToString(","))
-            .apply()
+        prefs.edit { putString(RECENT_REACTIONS_KEY, updated.take(MAX_STORED_RECENT_REACTIONS).joinToString(",")) }
     }
 
     override suspend fun getRecentEmojiList(): List<String> = getStoredList()
@@ -124,6 +122,7 @@ data class MessageActionsState(
     val showReply: Boolean,
     val showReplyPrivately: Boolean,
     val showOpenThread: Boolean,
+    val showSelect: Boolean,
     val showForward: Boolean,
     val showEdit: Boolean,
     val showCopy: Boolean,
@@ -240,6 +239,11 @@ internal fun buildMessageActionsState(
             isOnline &&
             !isClassifiedRoom,
         showOpenThread = message.isThread && conversationThreadId == null,
+        showSelect = isSelectableMessage(
+            isSystemMessage = ChatMessage.MessageType.SYSTEM_MESSAGE == messageType,
+            isDeleted = message.isDeleted,
+            messageId = message.jsonMessageId
+        ),
         showForward = ChatMessage.MessageType.REGULAR_TEXT_MESSAGE == messageType &&
             !(message.isDeletedCommentMessage || message.isDeleted) &&
             isOnline &&
@@ -275,6 +279,11 @@ internal fun buildMessageActionsState(
     )
 }
 
+/** Opens fully expanded, so all entries down to the last one (Delete) are reachable without dragging the sheet. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun rememberMessageActionsSheetState() = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
 @Suppress("LongParameterList")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -284,6 +293,7 @@ fun MessageActionsBottomSheet(
     onReply: () -> Unit,
     onReplyPrivately: () -> Unit,
     onOpenThread: () -> Unit,
+    onSelect: () -> Unit,
     onForward: () -> Unit,
     onEdit: () -> Unit,
     onCopy: () -> Unit,
@@ -303,18 +313,14 @@ fun MessageActionsBottomSheet(
     val context = LocalContext.current
     val recentEmojiProvider = remember(context) { ReactionRecentEmojiProvider(context) }
     var showEmojiPicker by rememberSaveable { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-
-    val sheetState = rememberModalBottomSheetState()
-    val backToActions: () -> Unit = {
-        showEmojiPicker = false
-        // Return to the actions list at its normal peek height, not fully expanded.
-        scope.launch { sheetState.partialExpand() }
-    }
+    val sheetState = rememberMessageActionsSheetState()
+    val backToActions: () -> Unit = { showEmojiPicker = false }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        // While the sheet animates, its drag gesture claims every touch down, so a tap on an action is lost.
+        sheetGesturesEnabled = !sheetState.isAnimationRunning,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         if (showEmojiPicker) {
@@ -339,6 +345,7 @@ fun MessageActionsBottomSheet(
                 onReply = onReply,
                 onReplyPrivately = onReplyPrivately,
                 onOpenThread = onOpenThread,
+                onSelect = onSelect,
                 onForward = onForward,
                 onEdit = onEdit,
                 onCopy = onCopy,
@@ -369,6 +376,7 @@ internal fun MessageActionsSheetContent(
     onReply: () -> Unit,
     onReplyPrivately: () -> Unit,
     onOpenThread: () -> Unit,
+    onSelect: () -> Unit,
     onForward: () -> Unit,
     onEdit: () -> Unit,
     onCopy: () -> Unit,
@@ -441,6 +449,16 @@ internal fun MessageActionsSheetContent(
                     text = stringResource(R.string.open_thread),
                     onClick = {
                         onOpenThread()
+                        onDismiss()
+                    }
+                )
+            }
+            if (actionsState.showSelect) {
+                MessageActionItem(
+                    iconRes = R.drawable.ic_check_circle_outlined,
+                    text = stringResource(R.string.nc_select_message),
+                    onClick = {
+                        onSelect()
                         onDismiss()
                     }
                 )
@@ -761,7 +779,7 @@ private fun EditedInfo(editedBy: String, editedAt: String) {
     ) {
         if (editedBy.isNotEmpty()) {
             Text(
-                text = editedBy,
+                text = stringResource(R.string.message_last_edited_by, editedBy),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -833,6 +851,7 @@ private fun PreviewMessageActionsSheetContent() {
         showReply = true,
         showReplyPrivately = true,
         showOpenThread = false,
+        showSelect = true,
         showForward = true,
         showEdit = true,
         showCopy = true,
@@ -858,6 +877,7 @@ private fun PreviewMessageActionsSheetContent() {
                 onReply = {},
                 onReplyPrivately = {},
                 onOpenThread = {},
+                onSelect = {},
                 onForward = {},
                 onEdit = {},
                 onCopy = {},
@@ -893,6 +913,7 @@ private fun PreviewMessageActionsSheetPinned() {
                     showReply = false,
                     showReplyPrivately = false,
                     showOpenThread = false,
+                    showSelect = false,
                     showForward = false,
                     showEdit = false,
                     showCopy = true,
@@ -914,6 +935,7 @@ private fun PreviewMessageActionsSheetPinned() {
                 onReply = {},
                 onReplyPrivately = {},
                 onOpenThread = {},
+                onSelect = {},
                 onForward = {},
                 onEdit = {},
                 onCopy = {},

@@ -104,7 +104,12 @@ class ChatViewModelRoomJoinTest {
 
     private val conversation = MutableStateFlow<ConversationResult>(ConversationResult.Found(conversationModel(1)))
     private val owner = TestOwner()
-    private val network: ChatNetworkDataSource = mock()
+
+    // a join that never answers: unstubbed, the join after the test's last check failed on its null observable,
+    // reported by a later runTest of another test class
+    private val network: ChatNetworkDataSource = mock {
+        on { joinRoom(any(), any(), any()) } doReturn Observable.never()
+    }
     private var pendingLeave: CompletableDeferred<Unit>? = null
 
     private lateinit var viewModel: ChatViewModel
@@ -296,6 +301,22 @@ class ChatViewModelRoomJoinTest {
         assertEquals(2, initialLoads)
         assertEquals(2, joins)
         assertTrue(capabilitiesState is ChatViewModel.GetCapabilitiesUpdateState)
+    }
+
+    @Test
+    fun `a configuration change does not start a second message polling`() {
+        owner.send(Lifecycle.Event.ON_CREATE)
+        resumeScreen()
+        viewModel.initData()
+
+        pauseScreen()
+        viewModel.handleOrientationChange()
+        owner.send(Lifecycle.Event.ON_STOP)
+        viewModel.initData()
+        resumeScreen()
+
+        // each polling loop keeps its own request open, one per rotation would pile up on the server
+        verifyBlocking(chatRepository, times(1)) { startMessagePolling(any()) }
     }
 
     @Test

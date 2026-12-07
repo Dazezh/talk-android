@@ -7,9 +7,9 @@
   ~ SPDX-License-Identifier: GPL-3.0-or-later
 -->
 <resources>
-    <!-- Set before a release -->
+    <!-- Static database key read only by DatabaseKeyManager to migrate a database created under it
+         to a per-install, device-bound passphrase. Must not be removed while such databases exist. -->
     <string name="nc_talk_database_encryption_key" translatable="false">37fbbdb8d0871033cdeefba5b60f808e4e0fadfdf6ca2cfb95c43356612e1757</string>
-    <string name="nc_talk_login_scheme" translatable="false">nc</string>
     <bool name="nc_is_debug">false</bool>
 
     <string name="nc_app_name">Ralk</string>

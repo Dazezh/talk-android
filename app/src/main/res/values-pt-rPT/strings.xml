@@ -271,6 +271,7 @@
     <string name="nc_filter">Filtrar conversas</string>
     <string name="nc_following_link">Utilizador a seguir uma hiperligação pública</string>
     <string name="nc_formatted_message_you">Eu: %1$s</string>
+    <string name="nc_formatted_message_you_prefix">Você:</string>
     <string name="nc_forward_message">Encaminhar</string>
     <string name="nc_forward_to_three_dots">Encaminhar para …</string>
     <string name="nc_gallery">Galeria</string>
@@ -440,6 +441,7 @@
     <string name="nc_search_clear">Limpar pesquisa</string>
     <string name="nc_search_location">Pesquisar localização</string>
     <string name="nc_select_an_account">Selecionar uma conta</string>
+    <string name="nc_select_message">Selecionar</string>
     <string name="nc_send_edit_message">Atualizar mensagem</string>
     <string name="nc_send_later">Enviar mais tarde</string>
     <string name="nc_send_now">Enviar agora</string>

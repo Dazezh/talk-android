@@ -28,7 +28,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AlphaAnimation
 import android.view.animation.Animation
-import android.view.animation.Animation.AnimationListener
 import android.view.animation.LinearInterpolator
 import android.view.inputmethod.InputMethodManager
 import android.widget.Chronometer
@@ -43,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -307,6 +307,14 @@ class MessageInputFragment : Fragment() {
             }
         }
 
+        // a held recording can also end without a touch, e.g. when the app goes to the background
+        chatActivity.chatViewModel.getVoiceRecordingInProgress.observe(viewLifecycleOwner) { inProgress ->
+            if (!inProgress && binding.fragmentMessageInputView.microphoneEnabledInfo.isVisible) {
+                showRecordAudioUi(false)
+                resetSlider()
+            }
+        }
+
         chatActivity.chatViewModel.scheduledMessagesCount.observe(viewLifecycleOwner) { count ->
             if (chatActivity.conversationThreadId != null && chatActivity.conversationThreadId!! > 0) {
                 val threadId = chatActivity.conversationThreadId
@@ -330,23 +338,19 @@ class MessageInputFragment : Fragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            var wasOnline: Boolean
+            var wasOnline: Boolean? = null
             networkMonitor.isOnline
                 .onEach { isOnline ->
-                    wasOnline = !binding.fragmentConnectionLost.isShown
-                    val connectionGained = (!wasOnline && isOnline)
-                    Log.d(TAG, "isOnline: $isOnline\nwasOnline: $wasOnline\nconnectionGained: $connectionGained")
+                    val connectionGained = (wasOnline == false && isOnline)
+                    wasOnline = isOnline
+                    Log.d(TAG, "isOnline: $isOnline\nconnectionGained: $connectionGained")
                     if (connectionGained) {
                         messageInputViewModel.sendUnsentMessages(
-                            chatActivity.conversationUser!!.getCredentials(),
-                            ApiUtils.getUrlForChat(
-                                chatActivity.chatApiVersion,
-                                chatActivity.conversationUser!!.baseUrl!!,
-                                chatActivity.roomToken
-                            )
+                            userId = chatActivity.conversationUser!!.id!!,
+                            roomToken = chatActivity.roomToken
                         )
                     }
-                    handleUI(isOnline, connectionGained)
+                    handleUI(isOnline)
                 }.collect()
         }
 
@@ -378,33 +382,8 @@ class MessageInputFragment : Fragment() {
         }
     }
 
-    private fun handleUI(isOnline: Boolean, connectionGained: Boolean) {
+    private fun handleUI(isOnline: Boolean) {
         if (isOnline) {
-            if (connectionGained) {
-                val animation: Animation = AlphaAnimation(FULLY_OPAQUE, FULLY_TRANSPARENT)
-                animation.duration = CONNECTION_ESTABLISHED_ANIM_DURATION
-                animation.interpolator = LinearInterpolator()
-                binding.fragmentConnectionLost.setBackgroundColor(resources.getColor(R.color.hwSecurityGreen))
-                binding.fragmentConnectionLost.text = getString(R.string.connection_established)
-                binding.fragmentConnectionLost.startAnimation(animation)
-                binding.fragmentConnectionLost.animation.setAnimationListener(object : AnimationListener {
-                    override fun onAnimationStart(animation: Animation?) {
-                        // unused atm
-                    }
-
-                    override fun onAnimationEnd(animation: Animation?) {
-                        binding.fragmentConnectionLost.visibility = View.GONE
-                        binding.fragmentConnectionLost.setBackgroundColor(resources.getColor(R.color.hwSecurityRed))
-                        binding.fragmentConnectionLost.text =
-                            getString(R.string.connection_lost_sent_messages_are_queued)
-                    }
-
-                    override fun onAnimationRepeat(animation: Animation?) {
-                        // unused atm
-                    }
-                })
-            }
-
             binding.fragmentMessageInputView.attachmentButton.visibility = View.VISIBLE
             binding.fragmentMessageInputView.recordAudioButton.visibility =
                 if (binding.fragmentMessageInputView.inputEditText.text.isEmpty()) View.VISIBLE else View.GONE
@@ -416,10 +395,6 @@ class MessageInputFragment : Fragment() {
         } else {
             binding.fragmentMessageInputView.attachmentButton.visibility = View.INVISIBLE
             binding.fragmentMessageInputView.recordAudioButton.visibility = View.INVISIBLE
-            binding.fragmentConnectionLost.clearAnimation()
-            binding.fragmentConnectionLost.visibility = View.GONE
-            binding.fragmentConnectionLost.setBackgroundColor(resources.getColor(R.color.hwSecurityRed))
-            binding.fragmentConnectionLost.visibility = View.VISIBLE
             binding.fragmentMessageInputView.scheduledMessagesButton.visibility = View.GONE
         }
     }
@@ -529,6 +504,10 @@ class MessageInputFragment : Fragment() {
         }
 
         binding.fragmentMessageInputView.setAttachmentsListener {
+            // A fragment restored after process death exists before the capabilities are loaded again
+            if (!::spreedCapabilities.isInitialized) {
+                return@setAttachmentsListener
+            }
             AttachmentDialog(requireActivity(), requireActivity() as ChatActivity).show()
         }
 
@@ -600,6 +579,9 @@ class MessageInputFragment : Fragment() {
         }
 
         binding.fragmentMessageInputView.button?.setOnLongClickListener {
+            if (!::spreedCapabilities.isInitialized) {
+                return@setOnLongClickListener false
+            }
             showSendButtonMenu()
             true
         }
@@ -619,10 +601,13 @@ class MessageInputFragment : Fragment() {
         var prevDx = 0f
         var voiceRecordStartTime = 0L
         var voiceRecordEndTime: Long
+        // only true when recording was started by the current touch gesture (not when permissions were requested)
+        var isRecordingGesture = false
         binding.fragmentMessageInputView.recordAudioButton.setOnTouchListener { v, event ->
             v?.performClick()
             when (event?.action) {
                 MotionEvent.ACTION_DOWN -> {
+                    isRecordingGesture = false
                     if (!chatActivity.isRecordAudioPermissionGranted()) {
                         chatActivity.requestRecordAudioPermissions()
                         return@setOnTouchListener true
@@ -639,11 +624,16 @@ class MessageInputFragment : Fragment() {
                     binding.fragmentMessageInputView.audioRecordDuration.start()
                     chatActivity.chatViewModel.startAudioRecording(requireContext(), chatActivity.currentConversation!!)
                     showRecordAudioUi(true)
+                    isRecordingGesture = true
                     prevDx = event.x
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
                     Log.d(TAG, "ACTION_CANCEL")
+                    if (!isRecordingGesture) {
+                        return@setOnTouchListener true
+                    }
+                    isRecordingGesture = false
                     if (chatActivity.chatViewModel.getVoiceRecordingInProgress.value == false ||
                         !chatActivity.isRecordAudioPermissionGranted()
                     ) {
@@ -658,6 +648,10 @@ class MessageInputFragment : Fragment() {
 
                 MotionEvent.ACTION_UP -> {
                     Log.d(TAG, "ACTION_UP")
+                    if (!isRecordingGesture) {
+                        return@setOnTouchListener false
+                    }
+                    isRecordingGesture = false
                     if (chatActivity.chatViewModel.getVoiceRecordingInProgress.value == false ||
                         chatActivity.chatViewModel.getVoiceRecordingLocked.value == true ||
                         !chatActivity.isRecordAudioPermissionGranted()
@@ -687,7 +681,8 @@ class MessageInputFragment : Fragment() {
                 }
 
                 MotionEvent.ACTION_MOVE -> {
-                    if (chatActivity.chatViewModel.getVoiceRecordingInProgress.value == false ||
+                    if (!isRecordingGesture ||
+                        chatActivity.chatViewModel.getVoiceRecordingInProgress.value == false ||
                         !chatActivity.isRecordAudioPermissionGranted()
                     ) {
                         return@setOnTouchListener false
@@ -1049,9 +1044,7 @@ class MessageInputFragment : Fragment() {
 
         override fun recordSelection(emoji: String) {
             val updated = listOf(emoji) + getStoredList().filterNot { it == emoji }
-            prefs.edit()
-                .putString("recent", updated.take(MAX_STORED_RECENT_EMOJIS).joinToString(","))
-                .apply()
+            prefs.edit { putString("recent", updated.take(MAX_STORED_RECENT_EMOJIS).joinToString(",")) }
         }
 
         override suspend fun getRecentEmojiList(): List<String> = getStoredList()
@@ -1221,20 +1214,10 @@ class MessageInputFragment : Fragment() {
             Spans.MentionChipSpan::class.java
         )
         for (mentionSpan in mentionSpans) {
-            var mentionId = mentionSpan.id
-            val shouldQuote = mentionId.contains(" ") ||
-                mentionId.contains("@") ||
-                mentionId.startsWith("guest/") ||
-                mentionId.startsWith("group/") ||
-                mentionId.startsWith("email/") ||
-                mentionId.startsWith("team/")
-            if (shouldQuote) {
-                mentionId = "\"$mentionId\""
-            }
             editable.replace(
                 editable.getSpanStart(mentionSpan),
                 editable.getSpanEnd(mentionSpan),
-                "@$mentionId"
+                ChatUtils.mentionSyntax(mentionSpan.id)
             )
         }
     }
@@ -1470,7 +1453,6 @@ class MessageInputFragment : Fragment() {
         private const val VOICE_RECORD_LOCK_THRESHOLD: Float = 100f
         private const val INCREMENT = 8f
         private const val CURSOR_KEY = "_cursor"
-        private const val CONNECTION_ESTABLISHED_ANIM_DURATION: Long = 3000
         private const val FULLY_OPAQUE: Float = 1.0f
         private const val FULLY_TRANSPARENT: Float = 0.0f
         private const val OPACITY_DISABLED = 0.7f

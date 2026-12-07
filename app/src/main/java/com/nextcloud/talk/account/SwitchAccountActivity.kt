@@ -42,6 +42,9 @@ import javax.inject.Inject
  */
 @AutoInjector(NextcloudTalkApplication::class)
 class SwitchAccountActivity : BaseActivity() {
+
+    override val showsStatusBanner: Boolean
+        get() = false
     private lateinit var binding: ActivitySwitchAccountBinding
 
     @Inject
@@ -88,8 +91,8 @@ class SwitchAccountActivity : BaseActivity() {
             if (userManager.setUserAsActive(user)) {
                 DirectShareHelper.removeAllShareTargetShortcuts(this@SwitchAccountActivity)
                 cookieManager.cookieStore.removeAll()
-                val intent = ConversationsListActivity.createAccountSwitchIntent(this@SwitchAccountActivity, user.id!!)
-                startActivity(intent)
+                val context = this@SwitchAccountActivity
+                startActivity(ConversationsListActivity.createInPlaceAccountSwitchIntent(context, user.id!!))
                 finish()
             }
         }

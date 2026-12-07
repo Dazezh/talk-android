@@ -347,6 +347,7 @@
     <string name="nc_filter">Filter percakapan</string>
     <string name="nc_following_link">Pengguna yang mengakses melalui tautan publik</string>
     <string name="nc_formatted_message_you">Anda: %1$s</string>
+    <string name="nc_formatted_message_you_prefix">Anda:</string>
     <string name="nc_forward_message">Teruskan</string>
     <string name="nc_forward_to_three_dots">Teruskan ke …</string>
     <string name="nc_gallery">Galeri</string>
@@ -554,6 +555,7 @@
     <string name="nc_search_clear">Hapus pencarian</string>
     <string name="nc_search_location">Cari lokasi</string>
     <string name="nc_select_an_account">Pilih akun</string>
+    <string name="nc_select_message">Pilihan</string>
     <string name="nc_send_edit_message">Perbarui pesan</string>
     <string name="nc_send_later">Kirim nanti</string>
     <string name="nc_send_now">Kirim sekarang</string>

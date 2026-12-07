@@ -122,6 +122,10 @@ public interface AppPreferences {
 
     void setCallMicrophoneMuted(boolean value);
 
+    String getCallViewMode();
+
+    void setCallViewMode(String value);
+
     boolean getIsKeyboardIncognito();
 
     void setIncognitoKeyboard(boolean value);
@@ -173,21 +177,9 @@ public interface AppPreferences {
 
     long getPhoneBookIntegrationLastRun(Long defaultValue);
 
-    void setReadPrivacy(boolean value);
-
-    boolean getReadPrivacy();
-
-    void setTypingStatus(boolean value);
-
-    boolean getTypingStatus();
-
     void setSorting(String value);
 
     String getSorting();
-
-    void saveWaveFormForFile(String filename, Float[] array);
-
-    Float[] getWaveFormFromFile(String filename);
 
     void saveLastKnownId(String internalConversationId, int lastReadId);
 
@@ -198,6 +190,18 @@ public interface AppPreferences {
     void savePreferredPlayback(String userId, PlaybackSpeed speed);
 
     PlaybackSpeed getPreferredPlayback(String userId);
+
+    void saveAudioFilePlaybackSpeed(String userId, PlaybackSpeed speed);
+
+    PlaybackSpeed getAudioFilePlaybackSpeed(String userId);
+
+    boolean getChatAudioShuffle();
+
+    void setChatAudioShuffle(boolean value);
+
+    String getChatAudioRepeatMode();
+
+    void setChatAudioRepeatMode(String value);
 
     Long getNotificationWarningLastPostponedDate();
 

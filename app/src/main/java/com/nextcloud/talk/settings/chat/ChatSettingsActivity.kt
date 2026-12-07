@@ -7,7 +7,6 @@
 
 package com.nextcloud.talk.settings.chat
 
-import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -68,7 +67,6 @@ import androidx.lifecycle.lifecycleScope
 import autodagger.AutoInjector
 import com.nextcloud.talk.R
 import com.nextcloud.talk.activities.BaseActivity
-import com.nextcloud.talk.activities.MainActivity
 import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.chat.wallpaper.ChatWallpaper
 import com.nextcloud.talk.chat.wallpaper.ChatWallpaperRepository
@@ -76,6 +74,7 @@ import com.nextcloud.talk.chat.wallpaper.loadWallpaperImage
 import com.nextcloud.talk.components.ColoredStatusBar
 import com.nextcloud.talk.components.StandardAppBar
 import com.nextcloud.talk.data.user.model.User
+import com.nextcloud.talk.utils.AppTasks
 import com.nextcloud.talk.utils.preferences.RalkAppearancePreferences
 import com.nextcloud.talk.utils.preferences.StickerSize
 import kotlinx.coroutines.launch
@@ -295,10 +294,7 @@ class ChatSettingsActivity : BaseActivity() {
      * old accent. Reopening the task is the simplest way to get every screen onto the new scheme.
      */
     private fun restartApp() {
-        startActivity(
-            Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        )
+        startActivity(AppTasks.createRestartIntent(this))
         finishAffinity()
     }
 }

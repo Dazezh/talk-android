@@ -393,7 +393,7 @@ private fun MessageBubbleWithReactions(
 
     Column(horizontalAlignment = if (incoming) Alignment.Start else Alignment.End) {
         Surface(
-            modifier = bubbleModifier,
+            modifier = bubbleModifier.openMenuOnClick(uiMessage.id),
             color = resolvedBubbleColor,
             shape = shape
         ) {

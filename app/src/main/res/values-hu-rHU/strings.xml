@@ -284,6 +284,7 @@
     <string name="nc_filter">Beszélgetések szűrése</string>
     <string name="nc_following_link">Nyilvános hivatkozást használó felhasználó</string>
     <string name="nc_formatted_message_you">Ön: %1$s</string>
+    <string name="nc_formatted_message_you_prefix">Ön:</string>
     <string name="nc_forward_message">Továbbítás</string>
     <string name="nc_forward_to_three_dots">Továbbítás…</string>
     <string name="nc_gallery">Galéria</string>
@@ -450,6 +451,7 @@
     <string name="nc_search_clear">Keresés törlése</string>
     <string name="nc_search_location">Keresés helye</string>
     <string name="nc_select_an_account">Fiók kiválasztása</string>
+    <string name="nc_select_message">Kiválasztás</string>
     <string name="nc_send_edit_message">Üzenet frissítése</string>
     <string name="nc_send_later">Küldés később</string>
     <string name="nc_send_now">Küldés most</string>

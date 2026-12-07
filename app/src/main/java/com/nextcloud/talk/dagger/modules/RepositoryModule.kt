@@ -66,6 +66,8 @@ import com.nextcloud.talk.repositories.reactions.ReactionsRepository
 import com.nextcloud.talk.repositories.reactions.ReactionsRepositoryImpl
 import com.nextcloud.talk.repositories.unifiedsearch.UnifiedSearchRepository
 import com.nextcloud.talk.repositories.unifiedsearch.UnifiedSearchRepositoryImpl
+import com.nextcloud.talk.settings.data.SettingsRepository
+import com.nextcloud.talk.settings.data.SettingsRepositoryImpl
 import com.nextcloud.talk.shareditems.repositories.SharedItemsRepository
 import com.nextcloud.talk.shareditems.repositories.SharedItemsRepositoryImpl
 import com.nextcloud.talk.stickers.data.StickerCache
@@ -92,8 +94,8 @@ class RepositoryModule {
         ConversationsRepositoryImpl(ncApi, ncApiCoroutines)
 
     @Provides
-    fun provideSharedItemsRepository(ncApi: NcApi, dateUtils: DateUtils): SharedItemsRepository =
-        SharedItemsRepositoryImpl(ncApi, dateUtils)
+    fun provideSharedItemsRepository(ncApiCoroutines: NcApiCoroutines, dateUtils: DateUtils): SharedItemsRepository =
+        SharedItemsRepositoryImpl(ncApiCoroutines, dateUtils)
 
     @Provides
     fun provideUnifiedSearchRepository(ncApiCoroutines: NcApiCoroutines): UnifiedSearchRepository =
@@ -107,7 +109,8 @@ class RepositoryModule {
         RemoteFileBrowserItemsRepositoryImpl(okHttpClient)
 
     @Provides
-    fun provideUsersRepository(database: TalkDatabase): UsersRepository = UsersRepositoryImpl(database.usersDao())
+    fun provideUsersRepository(database: dagger.Lazy<TalkDatabase>): UsersRepository =
+        UsersRepositoryImpl { database.get().usersDao() }
 
     @Provides
     fun provideArbitraryStoragesRepository(database: TalkDatabase): ArbitraryStoragesRepository =
@@ -234,6 +237,10 @@ class RepositoryModule {
     @Provides
     fun provideContactsRepository(ncApiCoroutines: NcApiCoroutines): ContactsRepository =
         ContactsRepositoryImpl(ncApiCoroutines)
+
+    @Provides
+    fun provideSettingsRepository(ncApiCoroutines: NcApiCoroutines): SettingsRepository =
+        SettingsRepositoryImpl(ncApiCoroutines)
 
     @Provides
     fun provideConversationCreationRepository(ncApiCoroutines: NcApiCoroutines): ConversationCreationRepository =

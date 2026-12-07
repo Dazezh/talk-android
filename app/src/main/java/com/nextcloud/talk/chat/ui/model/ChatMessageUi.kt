@@ -14,7 +14,6 @@ import com.nextcloud.talk.application.NextcloudTalkApplication.Companion.sharedA
 import com.nextcloud.talk.chat.data.model.ChatMessage
 import com.nextcloud.talk.data.database.model.SendStatus
 import com.nextcloud.talk.data.user.model.User
-import com.nextcloud.talk.ui.PlaybackSpeed
 import com.nextcloud.talk.utils.ApiUtils
 import com.nextcloud.talk.utils.CapabilitiesUtil
 import com.nextcloud.talk.utils.DrawableUtils
@@ -122,26 +121,10 @@ sealed interface MessageTypeContent {
     data class Deck(val cardName: String, val stackName: String, val boardName: String, val cardLink: String) :
         MessageTypeContent
 
-    data class Voice(
-        val actorId: String?,
-        val isPlaying: Boolean,
-        val wasPlayed: Boolean,
-        val isDownloading: Boolean,
-        val durationSeconds: Int,
-        val playedSeconds: Int,
-        val seekbarProgress: Int,
-        val waveform: List<Float>,
-        val playbackSpeed: PlaybackSpeed = PlaybackSpeed.NORMAL
-    ) : MessageTypeContent
+    // The playback state of audio messages is not part of the message, see com.nextcloud.talk.ui.chat.ChatAudioUi
+    data object Voice : MessageTypeContent
 
-    data class AudioFile(
-        val fileName: String,
-        val isPlaying: Boolean,
-        val isDownloading: Boolean,
-        val durationSeconds: Int,
-        val playedSeconds: Int,
-        val seekbarProgress: Int
-    ) : MessageTypeContent
+    data class AudioFile(val fileName: String) : MessageTypeContent
 }
 
 enum class MessageStatusIcon {
@@ -200,7 +183,8 @@ fun ChatMessage.toUiModel(
             chatMessage = parentMessage,
             authHeader = authHeader,
             lastCommonReadMessageId = 0,
-            parentMessage = null
+            parentMessage = null,
+            isClassified = isClassified
         ),
         replyable = replyable,
         isGrouped = isGrouped,
@@ -216,7 +200,8 @@ fun ChatMessage.toScheduledMessageUiModel(
     user: User,
     roomToken: String,
     parentMessage: ChatMessage? = null,
-    authHeader: String? = ApiUtils.getCredentials(user.username, user.token)
+    authHeader: String? = ApiUtils.getCredentials(user.username, user.token),
+    isClassified: Boolean = false
 ): ChatMessageUi {
     val sendAtTimestamp = sendAt?.toLong() ?: timestamp
     return ChatMessageUi(
@@ -236,7 +221,7 @@ fun ChatMessage.toScheduledMessageUiModel(
         statusIcon = MessageStatusIcon.SCHEDULED,
         timestamp = sendAtTimestamp,
         date = Instant.ofEpochSecond(sendAtTimestamp).atZone(ZoneId.systemDefault()).toLocalDate(),
-        content = getMessageTypeContent(user, this),
+        content = getMessageTypeContent(user, this, isClassified),
         roomToken = roomToken,
         activeUserId = user.userId,
         activeUserBaseUrl = user.baseUrl,
@@ -244,7 +229,12 @@ fun ChatMessage.toScheduledMessageUiModel(
         messageParameters = normalizeMessageParameters(),
         reactions = emptyList(),
         isEdited = lastEditTimestamp != 0L,
-        parentMessage = parentMessage?.toScheduledMessageUiModel(user, roomToken, authHeader = authHeader),
+        parentMessage = parentMessage?.toScheduledMessageUiModel(
+            user,
+            roomToken,
+            authHeader = authHeader,
+            isClassified = isClassified
+        ),
         replyable = false,
         isGrouped = false,
         isGroupedWithNext = false,
@@ -308,7 +298,7 @@ fun getMessageTypeContent(user: User, message: ChatMessage, isClassified: Boolea
     if (message.isSystemMessage) {
         MessageTypeContent.SystemMessage
     } else if (message.isVoiceMessage) {
-        getVoiceContent(message)
+        MessageTypeContent.Voice
     } else if (message.hasFileAttachment && message.isTemporary) {
         getUploadingMediaContent(message)
     } else if (message.hasFileAttachment && message.fileParameters.mimetype.startsWith(Mimetype.AUDIO_PREFIX)) {
@@ -321,6 +311,9 @@ fun getMessageTypeContent(user: User, message: ChatMessage, isClassified: Boolea
         getPollContent(message)
     } else if (message.hasDeckCard) {
         getDeckContent(message)
+    } else if (isClassified) {
+        // Reference widgets would send the link of a classified conversation to the reference providers
+        MessageTypeContent.RegularText
     } else {
         val linkPreviewUrl = message.extractLinkPreviewUrl(user)
         if (linkPreviewUrl == null) {
@@ -435,24 +428,5 @@ fun getDeckContent(message: ChatMessage): MessageTypeContent.Deck =
         cardLink = message.deckCardParameters.link
     )
 
-fun getVoiceContent(message: ChatMessage): MessageTypeContent.Voice =
-    MessageTypeContent.Voice(
-        actorId = message.actorId,
-        isPlaying = message.isPlayingVoiceMessage,
-        wasPlayed = message.wasPlayedVoiceMessage,
-        isDownloading = message.isDownloadingVoiceMessage,
-        durationSeconds = message.voiceMessageDuration,
-        playedSeconds = message.voiceMessagePlayedSeconds,
-        seekbarProgress = message.voiceMessageSeekbarProgress,
-        waveform = message.voiceMessageFloatArray?.toList().orEmpty()
-    )
-
 fun getAudioFileContent(message: ChatMessage): MessageTypeContent.AudioFile =
-    MessageTypeContent.AudioFile(
-        fileName = message.fileParameters.name,
-        isPlaying = message.isPlayingVoiceMessage,
-        isDownloading = message.isDownloadingVoiceMessage,
-        durationSeconds = message.voiceMessageDuration,
-        playedSeconds = message.voiceMessagePlayedSeconds,
-        seekbarProgress = message.voiceMessageSeekbarProgress
-    )
+    MessageTypeContent.AudioFile(fileName = message.fileParameters.name)
