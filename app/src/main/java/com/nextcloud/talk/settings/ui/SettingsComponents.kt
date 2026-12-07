@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.DropdownMenuItem
@@ -25,6 +26,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -43,10 +45,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.nextcloud.talk.R
 import kotlinx.coroutines.delay
 
 private const val DISABLED_ALPHA = 0.38f
@@ -70,7 +74,8 @@ internal fun SettingsSectionHeader(title: String, modifier: Modifier = Modifier)
 
 /**
  * A setting with a [title] and an optional [summary]. Clickable if [onClick] is given and it is [enabled]. With
- * [highlight], it blinks to draw attention to it.
+ * [highlight], it blinks to draw attention to it. With [showChevron], it looks like it opens a screen of its own, so
+ * the row that leads to one is told apart from the ones that switch something right here.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -81,10 +86,11 @@ internal fun SettingsItem(
     summaryColor: Color = Color.Unspecified,
     enabled: Boolean = true,
     highlight: Boolean = false,
+    showChevron: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null
 ) {
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .blinkingHighlight(highlight)
@@ -101,18 +107,31 @@ internal fun SettingsItem(
                 }
             )
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = title, style = MaterialTheme.typography.bodyLarge)
-        if (summary != null) {
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (summaryColor == Color.Unspecified) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    summaryColor
-                }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            if (summary != null) {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (summaryColor == Color.Unspecified) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        summaryColor
+                    }
+                )
+            }
+        }
+        if (showChevron) {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -236,6 +255,7 @@ private fun SettingsComponentsPreview() {
             Column {
                 SettingsSectionHeader(title = "Privacy")
                 SettingsItem(title = "Plain setting", summary = "Some detail text", onClick = {})
+                SettingsItem(title = "Opens a screen", summary = "With a chevron", showChevron = true, onClick = {})
                 SettingsItem(title = "Disabled", summary = "Not available", enabled = false, onClick = {})
                 SettingsSwitchItem(title = "Toggle", summary = "Turned on", checked = true, onCheckedChange = {})
                 SettingsSwitchItem(

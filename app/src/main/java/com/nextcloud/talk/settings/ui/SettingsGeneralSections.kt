@@ -42,6 +42,7 @@ internal fun AppearanceSection(state: AppearanceUiState, callbacks: SettingsScre
         SettingsItem(
             title = stringResource(R.string.nc_settings_chat_settings_title),
             summary = stringResource(R.string.nc_settings_chat_settings_summary),
+            showChevron = true,
             onClick = callbacks.onChatSettingsClick
         )
         if (state.showEcosystemSetting) {
