@@ -40,6 +40,7 @@ import com.nextcloud.talk.components.ColoredStatusBar
 import com.nextcloud.talk.components.StandardAppBar
 import com.nextcloud.talk.dagger.modules.assistedViewModels
 import com.nextcloud.talk.data.network.NetworkMonitor
+import com.nextcloud.talk.data.network.dns.PinnedDns
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.errorhandling.saveLogsAsZip
 import com.nextcloud.talk.logger.LogsRepository
@@ -64,6 +65,9 @@ class DiagnosisActivity : BaseActivity() {
 
     @Inject
     lateinit var networkMonitor: NetworkMonitor
+
+    @Inject
+    lateinit var pinnedDns: PinnedDns
 
     @Inject
     lateinit var platformPermissionUtil: PlatformPermissionUtil
@@ -126,7 +130,8 @@ class DiagnosisActivity : BaseActivity() {
                 appPreferences,
                 arbitraryStorageManager,
                 logsRepository,
-                diagnosisViewModel.currentUser
+                diagnosisViewModel.currentUser,
+                pinnedDns
             )
         )
         diagnosisDataState.value = diagnosisData.toList()

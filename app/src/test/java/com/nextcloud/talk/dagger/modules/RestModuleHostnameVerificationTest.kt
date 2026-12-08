@@ -13,12 +13,18 @@ import com.nextcloud.talk.api.LoggingHttpInterceptor
 import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.data.network.ServerConnectionInterceptor
 import com.nextcloud.talk.data.network.ServerConnectionMonitor
+import com.nextcloud.talk.data.network.dns.LearnedAddressStore
+import com.nextcloud.talk.data.network.dns.PinnedConnectTimeoutInterceptor
+import com.nextcloud.talk.data.network.dns.PinnedDns
+import com.nextcloud.talk.data.network.dns.ServerAddressBook
+import com.nextcloud.talk.data.network.dns.ServerHostPins
 import com.nextcloud.talk.utils.AccountCookieInterceptor
 import com.nextcloud.talk.utils.preferences.AppPreferences
 import com.nextcloud.talk.utils.ssl.SSLSocketFactoryCompat
 import com.nextcloud.talk.utils.ssl.TrustManager
 import okhttp3.Cache
 import okhttp3.Dispatcher
+import okhttp3.Dns
 import okhttp3.tls.HeldCertificate
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -68,6 +74,21 @@ class RestModuleHostnameVerificationTest {
         setSharedApplication(fakeApplication)
         trustManager = TrustManager()
 
+        val serverHostPins = ServerHostPins(true, emptyMap())
+        val learnedAddressStore = LearnedAddressStore(
+            readValue = { null },
+            writeValue = { _, _ -> },
+            now = { 0L },
+            versionCode = 1
+        )
+        val serverAddressBook = ServerAddressBook(
+            pins = serverHostPins,
+            learned = learnedAddressStore,
+            isOnline = { true },
+            systemDns = Dns.SYSTEM,
+            now = { 0L }
+        )
+
         val client = RestModule(ApplicationProvider.getApplicationContext()).provideHttpClient(
             Proxy.NO_PROXY,
             mock<AppPreferences>(),
@@ -78,8 +99,12 @@ class RestModuleHostnameVerificationTest {
             Dispatcher(),
             mock<LoggingHttpInterceptor>(),
             AccountCookieInterceptor(),
-            ServerConnectionInterceptor(mock<ServerConnectionMonitor>())
+            ServerConnectionInterceptor(mock<ServerConnectionMonitor>()),
+            PinnedDns(serverAddressBook, serverHostPins),
+            serverAddressBook,
+            PinnedConnectTimeoutInterceptor(serverHostPins)
         )
+        assertTrue(client.dns is PinnedDns)
         hostnameVerifier = client.hostnameVerifier
     }
 

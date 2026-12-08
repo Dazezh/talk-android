@@ -18,6 +18,15 @@
 
     <string name="nc_push_server_url" translatable="false">https://rush.zezh.ru/</string>
 
+    <!-- Addresses of the servers of this build, used instead of DNS. One entry per host, as host=address[,address].
+         When an address stops answering, the app resolves the host once and replaces the entry. -->
+    <bool name="nc_dns_pinning_enabled">true</bool>
+    <string-array name="nc_server_host_pins" translatable="false">
+        <item>cloud.zezh.ru=109.198.191.71</item>
+        <item>rush.zezh.ru=109.198.191.71</item>
+        <item>signaling.zezh.ru=109.198.191.71</item>
+    </string-array>
+
     <!-- Branding -->
     <bool name="hide_provider">true</bool>
     <bool name="hide_auth_cert">true</bool>

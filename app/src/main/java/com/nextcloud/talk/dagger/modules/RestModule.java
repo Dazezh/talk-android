@@ -15,7 +15,14 @@ import com.nextcloud.talk.api.LoggingHttpInterceptor;
 import com.nextcloud.talk.api.NcApi;
 import com.nextcloud.talk.api.NcApiCoroutines;
 import com.nextcloud.talk.application.NextcloudTalkApplication;
+import com.nextcloud.talk.data.network.NetworkMonitor;
 import com.nextcloud.talk.data.network.ServerConnectionInterceptor;
+import com.nextcloud.talk.data.network.dns.LearnedAddressStore;
+import com.nextcloud.talk.data.network.dns.PinnedAddressEventListener;
+import com.nextcloud.talk.data.network.dns.PinnedConnectTimeoutInterceptor;
+import com.nextcloud.talk.data.network.dns.PinnedDns;
+import com.nextcloud.talk.data.network.dns.ServerAddressBook;
+import com.nextcloud.talk.data.network.dns.ServerHostPins;
 import com.nextcloud.talk.users.UserManager;
 import com.nextcloud.talk.utils.AccountCookieInterceptor;
 import com.nextcloud.talk.utils.ApiUtils;
@@ -178,6 +185,38 @@ public class RestModule {
 
     @Singleton
     @Provides
+    ServerHostPins provideServerHostPins() {
+        return new ServerHostPins(context);
+    }
+
+    @Singleton
+    @Provides
+    LearnedAddressStore provideLearnedAddressStore() {
+        return new LearnedAddressStore(context);
+    }
+
+    @Singleton
+    @Provides
+    ServerAddressBook provideServerAddressBook(ServerHostPins serverHostPins,
+                                               LearnedAddressStore learnedAddressStore,
+                                               NetworkMonitor networkMonitor) {
+        return new ServerAddressBook(serverHostPins, learnedAddressStore, networkMonitor);
+    }
+
+    @Singleton
+    @Provides
+    PinnedDns providePinnedDns(ServerAddressBook serverAddressBook, ServerHostPins serverHostPins) {
+        return new PinnedDns(serverAddressBook, serverHostPins);
+    }
+
+    @Singleton
+    @Provides
+    PinnedConnectTimeoutInterceptor providePinnedConnectTimeoutInterceptor(ServerHostPins serverHostPins) {
+        return new PinnedConnectTimeoutInterceptor(serverHostPins);
+    }
+
+    @Singleton
+    @Provides
     OkHttpClient provideHttpClient(Proxy proxy, AppPreferences appPreferences,
                                    TrustManager trustManager,
                                    SSLSocketFactoryCompat sslSocketFactoryCompat, Cache cache,
@@ -185,7 +224,10 @@ public class RestModule {
                                    Dispatcher dispatcher,
                                    LoggingHttpInterceptor loggingHttpInterceptor,
                                    AccountCookieInterceptor accountCookieInterceptor,
-                                   ServerConnectionInterceptor serverConnectionInterceptor) {
+                                   ServerConnectionInterceptor serverConnectionInterceptor,
+                                   PinnedDns pinnedDns,
+                                   ServerAddressBook serverAddressBook,
+                                   PinnedConnectTimeoutInterceptor pinnedConnectTimeoutInterceptor) {
         OkHttpClient.Builder httpClient = new OkHttpClient.Builder();
 
         httpClient.retryOnConnectionFailure(true);
@@ -195,6 +237,10 @@ public class RestModule {
 
         httpClient.cookieJar(new JavaNetCookieJar(cookieManager));
         httpClient.cache(cache);
+
+        // The addresses of the servers of this build are used instead of DNS, and their outcome is reported back.
+        httpClient.dns(pinnedDns);
+        httpClient.eventListenerFactory(PinnedAddressEventListener.Companion.factory(serverAddressBook));
 
         // Trust own CA and all self-signed certs
         httpClient.sslSocketFactory(sslSocketFactoryCompat, trustManager);
@@ -218,6 +264,7 @@ public class RestModule {
             }
         }
 
+        httpClient.addInterceptor(pinnedConnectTimeoutInterceptor);
         httpClient.addInterceptor(new HeadersInterceptor());
         httpClient.addInterceptor(new RejectedCredentialsInterceptor());
         // After RejectedCredentialsInterceptor, so its answers to requests it doesn't send are not reported.

@@ -15,6 +15,7 @@ import com.nextcloud.talk.BuildConfig
 import com.nextcloud.talk.R
 import com.nextcloud.talk.application.NextcloudTalkApplication
 import com.nextcloud.talk.arbitrarystorage.ArbitraryStorageManager
+import com.nextcloud.talk.data.network.dns.PinnedDns
 import com.nextcloud.talk.data.user.model.User
 import com.nextcloud.talk.logger.LogsRepository
 import com.nextcloud.talk.users.UserManager
@@ -64,7 +65,8 @@ fun buildDiagnosisElements(
     appPreferences: AppPreferences,
     arbitraryStorageManager: ArbitraryStorageManager? = null,
     logsRepository: LogsRepository,
-    accountUser: User? = null
+    accountUser: User? = null,
+    pinnedDns: PinnedDns? = null
 ): List<DiagnosisElement> {
     val data = mutableListOf<DiagnosisElement>()
 
@@ -153,6 +155,11 @@ fun buildDiagnosisElements(
     addEntry(context.getString(R.string.nc_diagnosis_app_version_title), "v${BuildConfig.VERSION_NAME}")
     addEntry(context.getString(R.string.nc_diagnosis_flavor), BuildConfig.FLAVOR)
     addEntry(context.getString(R.string.nc_diagnosis_log_level), logsRepository.minimumLevel.toString())
+    addEntry(
+        context.getString(R.string.nc_diagnosis_dns_title),
+        pinnedDns?.hosts?.takeIf { it.isNotEmpty() }?.joinToString()
+            ?: context.getString(R.string.nc_diagnosis_dns_off)
+    )
     addEntry(context.getString(R.string.nc_diagnosis_offer_unifiedpush), boolStr(offerUnifiedPush))
     addEntry(context.getString(R.string.nc_diagnosis_use_unifiedpush), boolStr(useUnifiedPush))
 
